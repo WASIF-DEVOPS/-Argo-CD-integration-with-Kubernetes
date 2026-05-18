@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: ai-shorts
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      initContainers:
+        - name: wait-for-db
+          image: busybox
+          command: ['sh', '-c', 'until nc -z db 5432; do echo waiting for db; sleep 2; done']
+      containers:
+        - name: backend
+          image: <wassifstalker>/ai-shorts-backend:latest
+          ports:
+            - containerPort: 5211
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: ASPNETCORE_URLS
+              value: "http://0.0.0.0:5211"
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=db;Port=5432;Username=user;Password=password;Database=AiShortsDB"
+            - name: GoogleApi__GeminiKey
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: GEMINI_API_KEY
+            - name: GoogleApi__TextToSpeechKey
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: GOOGLE_TTS_KEY
+            - name: AssemblyAi__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: ASSEMBLYAI_API_KEY
+            - name: CloudinaryUrl
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: CLOUDINARY_URL
+            - name: Cloudflare__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: CLOUDFLARE_API_KEY
+            - name: Cloudflare__AccountId
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: CLOUDFLARE_ACCOUNT_ID

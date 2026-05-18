@@ -1,0 +1,66 @@
+version: "3.8"
+
+services:
+  backend:
+    image: backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    ports:
+      - "8080:5211"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Username=user;Password=password;Database=AiShortsDB
+      - GoogleApi__GeminiKey=${NEXT_PUBLIC_GEMINI_API_KEY}
+      - GoogleApi__TextToSpeechKey=${GOOGLE_TEXT_TO_SPEECH_API_KEY}
+      - AssemblyAi__ApiKey=${ASSEMBLYAI_API_KEY}
+      - CloudinaryUrl=${CLOUDINARY_URL}
+      - Cloudflare__ApiKey=${CLOUDFLARE_WORKERS_AI_API_KEY}
+      - Cloudflare__AccountId=${CLOUDFLARE_ACCOUNT_ID}
+      - ASPNETCORE_URLS=http://0.0.0.0:5211
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=AiShortsDB
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["./wait-for-db.sh", "db", "dotnet", "AiShortsGenerator.dll"]
+
+  frontend:
+    image: frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:5211
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - REMOTION_AWS_SERVE_URL=${REMOTION_AWS_SERVE_URL}
+      - REMOTION_AWS_BUCKET_NAME=${REMOTION_AWS_BUCKET_NAME}
+      - REMOTION_AWS_ACCESS_KEY_ID=${REMOTION_AWS_ACCESS_KEY_ID}
+      - REMOTION_AWS_SECRET_ACCESS_KEY=${REMOTION_AWS_SECRET_ACCESS_KEY}
+    depends_on:
+      - backend
+
+  db:
+    image: postgres:latest
+    environment:
+      POSTGRES_DB: AiShortsDB
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d AiShortsDB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:

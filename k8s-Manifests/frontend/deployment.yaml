@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: ai-shorts
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: <wassifstalker>/ai-shorts-frontend:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://backend-service:5211"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: REMOTION_AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: REMOTION_AWS_ACCESS_KEY_ID
+            - name: REMOTION_AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: REMOTION_AWS_SECRET_ACCESS_KEY
+            - name: REMOTION_AWS_SERVE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: REMOTION_AWS_SERVE_URL
+            - name: REMOTION_AWS_BUCKET_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: ai-shorts-secrets
+                  key: REMOTION_AWS_BUCKET_NAME
